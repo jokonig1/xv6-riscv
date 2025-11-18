@@ -1,10 +1,126 @@
+# Informe Tarea 2 – Sistemas Operativos – xv6-riscv
+## Implementación de la syscall settickets()
+
+### 1. Introducción
+El objetivo de esta tarea fue implementar una nueva syscall en xv6 denominada `settickets()`, la cual permite modificar la cantidad de “tickets” asociados a un proceso. Estos tickets serán utilizados posteriormente por un scheduler de tipo Lottery Scheduling. Para completar la tarea fue necesario modificar el kernel de xv6 respetando su arquitectura, extender la estructura `proc`, implementar la syscall, registrarla correctamente y crear un programa de prueba.
+
+---
+
+### 2. Cambios realizados en el kernel
+
+A continuación se detallan todos los cambios efectuados en los archivos del kernel para soportar la nueva syscall.
+
+---
+
+### 2.1. Modificación de la estructura proc
+En el archivo `kernel/proc.h`, dentro de la estructura `proc`, se añadieron dos nuevos campos:
+
+int tickets;      // Cantidad de tickets del proceso
+int run_slices;   // Cantidad de veces que ha sido seleccionado (futuro scheduler)
+
+2.2. Inicialización del primer proceso
+
+En kernel/proc.c, dentro de la función userinit(), se inicializó el valor de tickets:
+p->tickets = 100;
+p->run_slices = 0;
+
+2.3. Implementación de la syscall en sysproc.c
+
+En kernel/sysproc.c se implementó la syscall:
+uint64
+sys_settickets(void)
+{
+    int n;
+
+    if(argint(0, &n) < 0)
+        return -1;
+
+    if(n < 1)
+        return -1;
+
+    struct proc *p = myproc();
+    acquire(&p->lock);
+    p->tickets = n;
+    release(&p->lock);
+
+    return 0;
+}
+
+2.4. Declaración en sysproc.h
+
+En kernel/sysproc.h se añadió:
+uint64 sys_settickets(void);
+
+2.5. Registro del número de syscall
+
+En kernel/syscall.h se agregó:
+define SYS_settickets 22
+
+2.6. Registro en la tabla de syscalls
+
+En kernel/syscall.c se añadió:
+[SYS_settickets] sys_settickets,
+
+2.7. Wrapper de usuario
+
+En user/user.h se agregó:
+int settickets(int);
+En user/usys.pl se añadió:
+entry("settickets");
+Esto permite que los programas de usuario puedan invocar la syscall.
+
+2.8. Creación del programa testtickets
+
+Para validar el funcionamiento, se creó el archivo user/testtickets.c:
+#include "kernel/types.h"
+#include "kernel/stat.h"
+#include "user/user.h"
+
+int
+main(int argc, char *argv[])
+{
+    if(argc < 2){
+        printf("Uso: tickets num_tickets\n");
+        exit(1);
+    }
+
+    int n = atoi(argv[1]);
+    int r = settickets(n);
+
+    if(r < 0)
+        printf("Error: settickets(%d) fallo\n", n);
+    else
+        printf("Tickets del proceso seteados a %d\n", n);
+
+    exit(0);
+}
+
+3. Validación del funcionamiento
+
+El sistema se compiló con:
+make clean
+make qemu
+
+Pruebas realizadas dentro de xv6:
+$ testtickets 50
+Tickets del proceso seteados a 50
+
+$ testtickets 10
+Tickets del proceso seteados a 10
+
+4. Conclusiones
+
+La syscall settickets() fue implementada de forma completa y correcta. Todos los componentes del kernel fueron modificados según la arquitectura de xv6, y el programa de prueba confirma que la funcionalidad opera adecuadamente. Con ello, el sistema queda preparado para integrar un scheduler basado en Lottery Scheduling en futuras tareas.
+
+
 
 
 ## Tarea 1 — Implementación de syscall getppid() en xv6-riscv
 1. Objetivo
 
 El objetivo de esta tarea es implementar un nuevo syscall llamado getppid(), el cual retorna el PID del proceso padre del proceso actual.
-Este syscall no existe por defecto en xv6, por lo que se debe agregar al kernel, registrar en la tabla de syscalls y exponerlo a user-space.
+Este syscall no existe por defecto en xv6, por lo que se debe agregar 
+al kernel, registrar en la tabla de syscalls y exponerlo a user-space.
 
 2. Archivos modificados
 kernel/syscall.h

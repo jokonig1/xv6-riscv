@@ -104,4 +104,6 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+  int tickets;                 // numero de tickets para loteria
+  int run_slices;              // cuantas veces fue elegido por scheduler
 };

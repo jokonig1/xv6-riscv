@@ -40,6 +40,7 @@ entry("chdir");
 entry("dup");
 entry("getpid");
 entry("getppid");
+entry("settickets");
 entry("sbrk");
 entry("pause");
 entry("uptime");

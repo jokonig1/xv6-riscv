@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "syscall.h"
 
 uint64
 sys_exit(void)
@@ -116,3 +117,24 @@ sys_getppid(void)
         return p->parent->pid;
     return -1;
 }
+
+uint64
+sys_settickets(void)
+{
+    int n;
+
+    // Leer argumento
+    argint(0, &n);   // NO retorna nada, por eso NO puedes comparar <0
+
+    if(n < 1)
+        return -1;
+
+    struct proc *p = myproc();
+    acquire(&p->lock);
+    p->tickets = n;
+    release(&p->lock);
+
+    return 0;
+}
+
+
