@@ -1,3 +1,74 @@
+
+
+## Tarea 1 — Implementación de syscall getppid() en xv6-riscv
+1. Objetivo
+
+El objetivo de esta tarea es implementar un nuevo syscall llamado getppid(), el cual retorna el PID del proceso padre del proceso actual.
+Este syscall no existe por defecto en xv6, por lo que se debe agregar al kernel, registrar en la tabla de syscalls y exponerlo a user-space.
+
+2. Archivos modificados
+kernel/syscall.h
+
+Agregué el número del nuevo syscall:
+
+define SYS_getppid 22
+
+kernel/syscall.c
+
+Agregué el syscall a la tabla de dispatch:
+
+[SYS_getppid] sys_getppid,
+
+kernel/proc.h
+
+Agregué el prototipo:
+
+uint64 sys_getppid(void);
+
+kernel/proc.c
+
+Agregué la implementación del syscall:
+
+uint64
+sys_getppid(void)
+{
+    struct proc *p = myproc();
+    if(p->parent)
+        return p->parent->pid;
+    return -1;
+}
+
+user/user.h
+
+Agregué el prototipo accesible desde espacio de usuario:
+
+int getppid(void);
+
+user/usys.pl
+
+Agregué la entrada para generar el wrapper:
+
+entry("getppid");
+
+user/testppid.c (archivo nuevo)
+include "kernel/types.h"
+include "kernel/stat.h"
+include "user/user.h"
+
+int main(void)
+{
+    printf("Mi PPID es: %d\n", getppid());
+    exit(0);
+}
+
+user/Makefile
+
+Agregué el programa a la lista UPROGS:
+
+$U/_testppid \
+
+
+
 # INFORME – Tarea 0: Instalación y Ejecución de XV6
 
 ## 1. Clonación del repositorio
