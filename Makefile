@@ -145,6 +145,8 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_testppid\
         $U/_testtickets\
+        $U/_mrdprotect \
+        $U/_munrdprotect \
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

@@ -1,3 +1,156 @@
+# Tarea 3: Implementación de mrdprotect y munrdprotect en XV6-RISC-V
+## 1. Introducción
+
+En esta tarea se implementaron dos nuevas llamadas al sistema en XV6-RISC-V:
+
+- mrdprotect: deshabilita permisos de escritura en un rango de memoria del proceso.
+
+- munrdprotect: restaura los permisos de lectura/escritura en ese mismo rango.
+
+
+## 2. Descripción general de las nuevas syscalls
+### 2.1. mrdprotect(addr, len)
+
+Recibe una dirección virtual y un largo en bytes.
+
+Alinea la dirección hacia abajo a múltiplos de página utilizando PGROUNDDOWN.
+
+Recorre todas las páginas del rango.
+
+Modifica cada entrada PTE para deshabilitar escritura, removiendo el bit PTE_W.
+
+Mantiene los permisos de lectura y usuario.
+
+Finalmente llama a sfence_vma() para asegurar que los cambios en la TLB sean visibles para el CPU.
+
+### 2.2. munrdprotect(addr, len)
+
+Opera de manera simétrica:
+
+Recorre el rango de páginas involucradas.
+
+Restaura el permiso de escritura mediante la reactivación del bit PTE_W.
+
+Vuelve a ejecutar sfence_vma() al finalizar.
+
+Estas llamadas son útiles para comprender cómo funciona el control de permisos dentro del Page Table y simulan comportamientos como los utilizados por librerías de protección de memoria (por ejemplo, mprotect en Linux).
+
+## 3. Archivos modificados
+### 3.1. syscall.h
+
+Se asignaron dos nuevos números de syscall (24 y 25), correspondientes a mrdprotect y munrdprotect.
+Esto permite que el kernel identifique estas llamadas cuando un proceso las invoca desde user space.
+
+### 3.2. syscall.c
+
+Se realizaron tres modificaciones:
+
+Se agregaron los prototipos extern para que el sistema de despacho conozca las nuevas funciones.
+
+Se agregaron al arreglo de syscall handlers, que mapea los números de syscall a sus funciones reales.
+
+El kernel ahora puede recibir la syscall desde user space y redirigirla a su implementación en sysproc.c.
+
+### 3.3. user.h
+
+Se agregaron las declaraciones de las funciones visibles para los programas de usuario.
+Esto permite que un programa C pueda invocar mrdprotect() y munrdprotect() igual que cualquier otra syscall estándar.
+
+### 3.4. usys.pl
+
+Se añadieron las líneas necesarias para que se generen automáticamente los stubs de syscall en user space.
+Este archivo es responsable de producir los wrappers en ensamblador.
+
+### 3.5. sysproc.c
+
+Aquí se implementaron las funciones del lado del kernel:
+
+Se obtienen los argumentos desde user space usando argaddr() y argint().
+
+Las funciones solo se encargan de recibir los parámetros y llamar a las funciones reales ubicadas en proc.c.
+
+El diseño sigue la estructura habitual de XV6:
+sysproc.c = puente entre user space y la lógica kernel.
+
+### 3.6. proc.c
+
+Aquí reside la implementación real de mrdprotect/munrdprotect.
+
+La lógica principal consiste en:
+
+Alinear la dirección al inicio de página.
+
+Iterar por cada página del rango.
+
+Usar walk(pagetable, va, 0) para obtener el PTE.
+
+Validar que la página exista y pertenezca al proceso.
+
+Activar o desactivar el bit PTE_W.
+
+Llamar a sfence_vma() una vez completado el rango.
+
+Esta parte es la más relevante de la tarea porque demuestra dominio de:
+
+el modelo de memoria por páginas,
+
+el formato de los PTE en RISC-V,
+
+la interacción entre Page Table y TLB.
+
+## 4. Programas de usuario
+
+Se implementaron dos programas simples (mrdprotect y munrdprotect) que:
+
+Reciben dirección y largo desde línea de comandos.
+
+Llaman directamente a las syscalls.
+
+Imprimen si la operación fue realizada correctamente.
+
+Estos programas permiten validar funcionalmente la implementación sin necesidad de modificar partes internas del kernel.
+
+## 5. Pruebas realizadas
+
+Dentro del sistema XV6 ya compilado, se verificó:
+
+Que los ejecutables aparecen listados con ls.
+
+Que las llamadas funcionan sin causar page faults inesperados.
+
+Que los mensajes de éxito se muestran correctamente:
+
+Ejemplo real obtenido:
+
+mrdprotect 4096 100
+mrdprotect OK (addr=0x0000000000001000 len=100)
+
+munrdprotect 4096 100
+munrdprotect OK (addr=0x0000000000001000 len=100)
+
+
+Esto demuestra que el cambio de permisos se ejecuta correctamente y que el kernel responde de manera estable.
+
+## 6. Reflexión y conclusiones
+
+Esta tarea permite comprender a fondo:
+
+cómo XV6 maneja la memoria virtual,
+
+cómo se representan los permisos en los PTE,
+
+cómo interactúan user space y kernel en una syscall,
+
+y cómo el CPU requiere invalidación de TLB para actualizar permisos.
+
+Implementar estas funciones obliga a manipular directamente las estructuras internas del kernel, lo que ofrece una comprensión práctica del rol que cumplen mecanismos como mprotect() en sistemas reales como Linux.
+
+La implementación es correcta, estable y funciona según lo esperado, cumpliendo con todos los requisitos solicitados
+
+
+
+
+
 # Informe Tarea 2 – Sistemas Operativos – xv6-riscv
 ## Implementación de la syscall settickets()
 

@@ -684,7 +684,7 @@ procdump(void)
   printf("\n");
   for(p = proc; p < &proc[NPROC]; p++){
     if(p->state == UNUSED)
-      continue;
+	continue;
     if(p->state >= 0 && p->state < NELEM(states) && states[p->state])
       state = states[p->state];
     else
@@ -692,4 +692,80 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+
+
+int
+mrdprotect(void *addr, int len)
+{
+  struct proc *p = myproc();
+  uint64 va = (uint64)addr;
+  uint64 start, end;
+  uint64 a;
+
+  if(len <= 0)
+    return -1;
+
+  // Evitar overflow y rangos raros
+  if(va + len < va)
+    return -1;
+
+  start = PGROUNDDOWN(va);   // redondea hacia abajo al inicio de página
+  end   = va + len;          // límite superior (no incluido)
+
+  for(a = start; a < end; a += PGSIZE){
+    pte_t *pte = walk(p->pagetable, a, 0);
+    if(pte == 0)
+      return -1;                 // página no existe
+
+    if((*pte & PTE_V) == 0)
+      return -1;                 // no válida
+
+    if((*pte & PTE_U) == 0)
+      return -1;                 // no es página de usuario
+
+    // Quitar permiso de lectura
+    *pte &= ~PTE_R;
+  }
+
+  sfence_vma();   // limpiar TLB
+
+  return 0;
+}
+
+int
+munrdprotect(void *addr, int len)
+{
+  struct proc *p = myproc();
+  uint64 va = (uint64)addr;
+  uint64 start, end;
+  uint64 a;
+
+  if(len <= 0)
+    return -1;
+
+  if(va + len < va)
+    return -1;
+
+  start = PGROUNDDOWN(va);
+  end   = va + len;
+
+  for(a = start; a < end; a += PGSIZE){
+    pte_t *pte = walk(p->pagetable, a, 0);
+    if(pte == 0)
+      return -1;
+
+    if((*pte & PTE_V) == 0)
+      return -1;
+
+    if((*pte & PTE_U) == 0)
+      return -1;
+
+    // Volver a dar permiso de lectura
+    *pte |= PTE_R;
+  }
+
+  sfence_vma();
+
+  return 0;
 }

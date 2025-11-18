@@ -137,4 +137,28 @@ sys_settickets(void)
     return 0;
 }
 
+uint64
+sys_mrdprotect(void)
+{
+    uint64 addr;
+    int len;
+
+    // argaddr = lee un puntero del usuario
+    argaddr(0, &addr);
+    argint(1, &len);
+
+    return mrdprotect((void*)addr, len);
+}
+
+uint64
+sys_munrdprotect(void)
+{
+    uint64 addr;
+    int len;
+
+    argaddr(0, &addr);
+    argint(1, &len);
+
+    return munrdprotect((void*)addr, len);
+}
 
