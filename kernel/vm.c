@@ -484,3 +484,70 @@ ismapped(pagetable_t pagetable, uint64 va)
   }
   return 0;
 }
+
+extern struct proc *myproc();
+
+int
+mrdprotect(void *addr, int len)
+{
+  struct proc *p = myproc();
+  uint64 start = (uint64)addr;
+  uint64 end = start + len * PGSIZE;
+  pte_t *pte;
+  uint64 a;
+
+  if(start % PGSIZE != 0)
+    return -1;
+  if(len <= 0)
+    return -1;
+
+  for(a = start; a < end; a += PGSIZE){
+    if(a >= p->sz)
+      return -1;
+
+    pte = walk(p->pagetable, a, 0);
+
+    if(pte == 0 || (*pte & PTE_V) == 0)
+      return -1;
+
+    if((*pte & PTE_U) == 0)
+      return -1;
+
+    *pte &= ~PTE_R;
+  }
+
+  sfence_vma();
+  return 0;
+}
+
+int
+munrdprotect(void *addr, int len)
+{
+  struct proc *p = myproc();
+  uint64 start = (uint64)addr;
+  uint64 end = start + len * PGSIZE;
+  pte_t *pte;
+  uint64 a;
+
+  if(start % PGSIZE != 0)
+	return -1;
+
+  if(len <= 0)
+	return -1;
+
+  for(a = start; a < end; a += PGSIZE){
+    if(a >= p->sz) return -1;
+
+    pte = walk(p->pagetable, a, 0);
+
+    if(pte == 0 || (*pte & PTE_V) == 0)
+      return -1;
+    if((*pte & PTE_U) == 0)
+      return -1;
+
+    *pte |= PTE_R;
+  }
+
+  sfence_vma();
+  return 0;
+}

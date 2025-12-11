@@ -147,6 +147,7 @@ UPROGS=\
         $U/_testtickets\
         $U/_mrdprotect \
         $U/_munrdprotect \
+        $U/_rdprotect_test\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
